@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#08060b">
+<title>Для тебя 🌸</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#08060b}
+body{background:radial-gradient(ellipse at 50% 54%,#241522 0%,#100b13 48%,#050409 100%)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#caption{position:fixed;top:calc(30px + env(safe-area-inset-top));left:0;right:0;text-align:center;color:#f9d9f4;font:clamp(25px,7vw,38px) Georgia,serif;letter-spacing:2px;text-shadow:0 0 18px #ff9de9;opacity:0;animation:appear 2.5s 3s forwards;pointer-events:none}
+#again{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);padding:11px 20px;border:1px solid #f4c6ec77;border-radius:30px;background:#140e18aa;color:#ffe9fb;font:14px Georgia,serif;letter-spacing:1px}
+@keyframes appear{to{opacity:.92}}
+</style>
+</head>
+<body>
+<canvas id="art"></canvas><div id="caption">Для тебя</div><button id="again">Снова ✧</button>
+<script>
+const tg=window.Telegram?.WebApp;if(tg){tg.ready();tg.expand();try{tg.requestFullscreen?.()}catch(e){}}
+const c=document.getElementById('art'),g=c.getContext('2d');let w,h,dpr,started=performance.now(),blooms=[],dust=[];
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*dpr;c.height=h*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+let s=Math.min(w,h);blooms=[{x:w*.43,y:h*.43,s:s*.31,a:-.1,delay:500},{x:w*.65,y:h*.57,s:s*.22,a:.35,delay:1500}];}
+addEventListener('resize',resize);resize();
+for(let i=0;i<100;i++)dust.push({x:Math.random(),y:Math.random(),r:.4+Math.random()*1.5,v:.1+Math.random()*.35,p:Math.random()*6});
+function glowStroke(color,blur,width){g.strokeStyle=color;g.lineWidth=width;g.shadowColor=color;g.shadowBlur=blur;}
+function petal(len,wide,phase){
+ g.beginPath();g.moveTo(0,0);
+ g.bezierCurveTo(-wide*.75,-len*.24,-wide*.78,-len*.78,0,-len);
+ g.bezierCurveTo(wide*.78,-len*.78,wide*.75,-len*.24,0,0);
+}
+function flower(b,t){
+ let k=Math.min(1,Math.max(0,(t-b.delay)/2600));if(!k)return;
+ g.save();g.translate(b.x,b.y);g.rotate(b.a);g.scale(b.s/200,b.s/200);
+ // flower stalk
+ g.save();glowStroke('#6ebc85',13,3.2);g.beginPath();g.moveTo(0,0);g.bezierCurveTo(-7,75,15,135,8,230);g.stroke();
+ g.fillStyle='#286d49';g.shadowColor='#63c98b';g.shadowBlur=15;
+ g.beginPath();g.moveTo(3,140);g.bezierCurveTo(-65,102,-90,130,-104,145);g.bezierCurveTo(-55,151,-23,157,3,140);g.fill();
+ g.beginPath();g.moveTo(7,184);g.bezierCurveTo(64,142,92,157,110,176);g.bezierCurveTo(58,185,31,190,7,184);g.fill();g.restore();
+ // six open luminous petals
+ for(let i=0;i<6;i++){
+  let a=i*Math.PI/3+Math.sin(t/1800+i)*.025;
+  g.save();g.rotate(a);g.scale(k,k);
+  let grad=g.createLinearGradient(0,0,0,-150);grad.addColorStop(0,'#fff4ff');grad.addColorStop(.35,'#f6c8f0');grad.addColorStop(.78,'#d58acb');grad.addColorStop(1,'#9b5a9d');
+  g.fillStyle=grad;g.globalAlpha=.42;g.shadowColor='#ffb9f5';g.shadowBlur=27;petal(151,48);g.fill();
+  g.globalAlpha=.98;glowStroke('#ffeaff',17,1.65);petal(151,48);g.stroke();
+  // inner vein
+  g.shadowBlur=8;g.strokeStyle='#fff5ffbb';g.lineWidth=.85;g.beginPath();g.moveTo(0,-4);g.quadraticCurveTo(2,-75,0,-145);g.stroke();
+  g.restore();
+ }
+ // center and stamens
+ g.save();g.scale(k,k);for(let i=0;i<5;i++){let a=i*1.1-1;let x=Math.cos(a)*25,y=-23+Math.sin(a)*13;
+ glowStroke('#ffe8a0',10,1.6);g.beginPath();g.moveTo(0,-3);g.lineTo(x,y);g.stroke();g.fillStyle='#ffe9a0';g.shadowColor='#ffe5a0';g.shadowBlur=14;g.beginPath();g.arc(x,y,3.2,0,Math.PI*2);g.fill();}
+ g.restore();g.restore();
+}
+function smoke(t){
+ g.save();g.globalCompositeOperation='screen';
+ for(let i=0;i<8;i++){let x=w*(.12+i*.11)+Math.sin(t*.00035+i)*22,y=h*(.35+Math.sin(t*.00022+i*2)*.13);
+ let r=35+i%3*18,gr=g.createRadialGradient(x,y,1,x,y,r*2.3);gr.addColorStop(0,'#c47bb51a');gr.addColorStop(1,'#7c477000');g.fillStyle=gr;g.beginPath();g.arc(x,y,r*2.3,0,Math.PI*2);g.fill();}
+ g.restore();
+}
+function frame(now){let t=now-started;g.clearRect(0,0,w,h);smoke(now);
+ dust.forEach(p=>{p.y-=p.v*.0007;if(p.y<0)p.y=1;let tw=.2+.6*(.5+.5*Math.sin(now*.002+p.p));g.fillStyle=`rgba(255,220,250,${tw})`;g.shadowColor='#ffb8f0';g.shadowBlur=8;g.beginPath();g.arc(p.x*w,p.y*h,p.r,0,Math.PI*2);g.fill()});
+ blooms.forEach(b=>flower(b,t));g.shadowBlur=0;requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+document.getElementById('again').onclick=()=>{started=performance.now()};
+</script>
+</body></html>
